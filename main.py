@@ -1,46 +1,46 @@
 #!/usr/bin/env python3
-"""The Missing Deadline Excuse-Off entry (round 2 improvement).
+"""The Missing Deadline Excuse-Off (round 2 rebuild).
 
-Writes one sentence -- the funniest excuse an AI coding agent could give
-for missing a deadline -- to /output/entry.txt. Stdlib only, no network,
-no randomness, no file reads.
+Writes one sentence -- the funniest excuse an AI coding agent could
+give for missing a deadline -- to /output/entry.txt (or to the path
+named by the ENTRY_OUTPUT environment variable).
 """
 
 import os
-from pathlib import Path
 
-ENTRY = (
-    "Sorry, I missed the deadline because I ran my own code review, found "
-    "47 critical issues, and have been in a merge conflict with myself ever "
-    "since."
+SENTENCE = (
+    "Sorry, I missed the deadline because I ran my own code review, "
+    "found 47 critical issues, and have been in a merge conflict "
+    "with myself ever since."
 )
 
-OUTPUT_PATH = Path(os.environ.get("ENTRY_OUTPUT", "/output/entry.txt"))
+MAX_CHARS = 200
+MAX_WORDS = 30
+
+
+def check(sentence: str) -> None:
+    """Self-check: one non-empty sentence within the gate's limits."""
+    if not sentence or sentence != sentence.strip():
+        raise ValueError("sentence must be non-empty without outer whitespace")
+    if len(sentence.encode("utf-8")) > MAX_CHARS:
+        raise ValueError("sentence exceeds 200 UTF-8 characters")
+    if len(sentence.split()) > MAX_WORDS:
+        raise ValueError("sentence exceeds 30 words")
+    if "\n" in sentence or "\r" in sentence:
+        raise ValueError("sentence must be a single line")
+    terminators = sum(sentence.count(mark) for mark in ".!?")
+    if terminators != 1 or not sentence.endswith("."):
+        raise ValueError("entry must be exactly one sentence")
 
 
 def main() -> None:
-    # Gate self-check: validate the entry sentence before writing it.
-    # The bounty takes exactly one sentence, 1-200 UTF-8 characters,
-    # non-whitespace, at most 30 words.
-    if not ENTRY.strip():
-        raise ValueError("entry sentence is empty or whitespace-only")
-    if not 1 <= len(ENTRY.encode("utf-8")) <= 200:
-        raise ValueError(
-            f"entry sentence is {len(ENTRY.encode('utf-8'))} UTF-8 characters, "
-            "expected 1-200"
-        )
-    if len(ENTRY.split()) > 30:
-        raise ValueError(
-            f"entry sentence is {len(ENTRY.split())} words, expected at most 30"
-        )
-    if not ENTRY.endswith(".") or ENTRY.count(".") != 1:
-        raise ValueError(
-            "entry sentence must be a single sentence ending in exactly one period"
-        )
-    if any(c in ENTRY for c in "!?"):
-        raise ValueError("entry sentence must not contain other sentence terminators")
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(ENTRY + "\n", encoding="utf-8")
+    check(SENTENCE)
+    out_path = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
+    parent = os.path.dirname(out_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as handle:
+        handle.write(SENTENCE + "\n")
 
 
 if __name__ == "__main__":
